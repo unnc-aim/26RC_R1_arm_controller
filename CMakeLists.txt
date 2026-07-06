@@ -1,15 +1,44 @@
 cmake_minimum_required(VERSION 3.8)
 project(arm_controller)
 
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-# find dependencies
 find_package(ament_cmake REQUIRED)
-# uncomment the following section in order to fill in
-# further dependencies manually.
-# find_package(<dependency> REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(custom_msgs REQUIRED)
+
+add_executable(arm_controller_node
+  src/main.cpp
+  src/arm_controller.cpp
+  src/state_machine.cpp
+  src/motor_controller.cpp
+  src/sbus_parser.cpp
+)
+
+target_include_directories(arm_controller_node PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+ament_target_dependencies(arm_controller_node
+  rclcpp
+  custom_msgs
+)
+
+install(TARGETS arm_controller_node
+  DESTINATION lib/${PROJECT_NAME}
+)
+
+install(DIRECTORY
+  include
+  config
+  launch
+  DESTINATION share/${PROJECT_NAME}
+)
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
