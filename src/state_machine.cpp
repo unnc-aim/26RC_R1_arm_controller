@@ -49,11 +49,19 @@ StateTransition StateMachine::update(
     return transition;
   }
 
-  if (mode_event == ModeEvent::ENTER_SHOW && state_ != ArmState::SHOW) {
-    state_ = ArmState::SHOW;
+  if (mode_event == ModeEvent::ENTER_SHOW_LOW && state_ != ArmState::SHOW_LOW) {
+    state_ = ArmState::SHOW_LOW;
     transition.to = state_;
     transition.changed = true;
-    transition.trigger_show_pose = true;
+    transition.trigger_show_low_pose = true;
+    return transition;
+  }
+
+  if (mode_event == ModeEvent::ENTER_SHOW_HIGH && state_ != ArmState::SHOW_HIGH) {
+    state_ = ArmState::SHOW_HIGH;
+    transition.to = state_;
+    transition.changed = true;
+    transition.trigger_show_high_pose = true;
     return transition;
   }
 

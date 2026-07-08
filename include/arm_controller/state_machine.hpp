@@ -9,14 +9,16 @@ enum class ArmState
   ESTOP,
   IDLE,
   MANUAL,
-  SHOW
+  SHOW_LOW,
+  SHOW_HIGH
 };
 
 enum class ModeEvent
 {
   NONE,
   ENTER_MANUAL,
-  ENTER_SHOW
+  ENTER_SHOW_LOW,
+  ENTER_SHOW_HIGH
 };
 
 struct StateTransition
@@ -28,7 +30,8 @@ struct StateTransition
   bool exited_estop{false};
   bool clear_action_state{false};
   bool trigger_manual_pose{false};
-  bool trigger_show_pose{false};
+  bool trigger_show_low_pose{false};
+  bool trigger_show_high_pose{false};
 };
 
 class StateMachine

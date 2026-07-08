@@ -2,8 +2,8 @@ arm_controller:
   ros__parameters:
     sbus:
       topic: "/sbus/read"
-      mode_channel: 4
-      estop_channel: 6
+      mode_channel: 5
+      estop_channel: 4
       estop_high: 1600
       estop_low: 370
       mode_high: 1600
@@ -21,17 +21,19 @@ arm_controller:
 
     motion:
       control_loop_hz: 1000.0
-      speed: 0.1
-      hold_speed: 0.0
+      speed: 0.5
       position_tolerance: 0.01
 
     poses:
       manual:
-        joint1: 0.498790979385376
-        joint2: 0.10589432716369629
-      show:
-        joint1: -0.03705573081970215
-        joint2: -1.6035617589950562
+        joint1: 0.7015671730041504
+        joint2: -0.18968915939331055
+      show_low:
+        joint1: 1.2488229274749756
+        joint2: 0.10301804542541504
+      show_high:
+        joint1: 0.19112730026245117
+        joint2: -1.837785005569458
 
-    diagnostics:
+    diagnostics:        
       warn_throttle_ms: 1000

@@ -39,8 +39,6 @@ private:
   void apply_transition(const StateTransition & transition);
   void send_pose_target(const PoseTarget & target, const std::string & pose_name);
   void publish_target_command(const PoseTarget & target, float speed);
-  void latch_idle_hold_target_from_feedback();
-  void send_enable_hold_current_position();
   void send_disable_command_once();
   void log_status_warnings();
 
@@ -52,14 +50,12 @@ private:
 
   double loop_hz_{1000.0};
   float motion_speed_{5.0F};
-  float hold_speed_{0.0F};
   float position_tolerance_{5.0F};
   int warn_throttle_ms_{1000};
 
   PoseTarget manual_pose_{};
-  PoseTarget show_pose_{};
-  PoseTarget idle_hold_target_{};
-  bool idle_hold_target_valid_{false};
+  PoseTarget show_low_pose_{};
+  PoseTarget show_high_pose_{};
 
   custom_msgs::msg::ReadSBUSRC latest_sbus_{};
   bool has_sbus_message_{false};

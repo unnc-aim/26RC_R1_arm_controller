@@ -75,17 +75,15 @@ SbusParseOutput SbusParser::parse(
     return output;
   }
 
-  const ModeZone previous_stable = stable_zone_;
   stable_zone_ = candidate_zone_;
 
-  // 仅在稳定区间边沿触发一次事件，避免中间抖动重复进入。
-  if (previous_stable == ModeZone::HIGH && stable_zone_ == ModeZone::MID) {
+  // 三段拨杆稳定后直接映射到姿态：高=MANUAL，中=SHOW_LOW，低=SHOW_HIGH。
+  if (stable_zone_ == ModeZone::HIGH) {
     output.mode_event = ModeEvent::ENTER_MANUAL;
-  } else if (
-    (previous_stable == ModeZone::MID && stable_zone_ == ModeZone::LOW) ||
-    (previous_stable == ModeZone::HIGH && stable_zone_ == ModeZone::LOW))
-  {
-    output.mode_event = ModeEvent::ENTER_SHOW;
+  } else if (stable_zone_ == ModeZone::MID) {
+    output.mode_event = ModeEvent::ENTER_SHOW_LOW;
+  } else if (stable_zone_ == ModeZone::LOW) {
+    output.mode_event = ModeEvent::ENTER_SHOW_HIGH;
   }
 
   return output;

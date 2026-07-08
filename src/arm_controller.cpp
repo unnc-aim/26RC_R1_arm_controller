@@ -43,14 +43,15 @@ void ArmControllerNode::load_parameters()
 
 	loop_hz_ = this->declare_parameter<double>("motion.control_loop_hz", 1000.0);
 	motion_speed_ = this->declare_parameter<double>("motion.speed", 5.0);
-	hold_speed_ = this->declare_parameter<double>("motion.hold_speed", 0.0);
 	position_tolerance_ = this->declare_parameter<double>("motion.position_tolerance", 5.0);
 	warn_throttle_ms_ = this->declare_parameter<int>("diagnostics.warn_throttle_ms", 1000);
 
 	manual_pose_.joint1 = this->declare_parameter<double>("poses.manual.joint1", 1000.0);
 	manual_pose_.joint2 = this->declare_parameter<double>("poses.manual.joint2", 2000.0);
-	show_pose_.joint1 = this->declare_parameter<double>("poses.show.joint1", 5000.0);
-	show_pose_.joint2 = this->declare_parameter<double>("poses.show.joint2", 6000.0);
+	show_low_pose_.joint1 = this->declare_parameter<double>("poses.show_low.joint1", 3000.0);
+	show_low_pose_.joint2 = this->declare_parameter<double>("poses.show_low.joint2", 4000.0);
+	show_high_pose_.joint1 = this->declare_parameter<double>("poses.show_high.joint1", 5000.0);
+	show_high_pose_.joint2 = this->declare_parameter<double>("poses.show_high.joint2", 6000.0);
 
 	if (loop_hz_ <= 0.0) {
 		RCLCPP_ERROR(
@@ -142,11 +143,6 @@ void ArmControllerNode::control_timer_callback()
 
 	if (motor_controller_.has_active_target()) {
 		publish_target_command(motor_controller_.active_target().value(), motion_speed_);
-	} else if (state_machine_.current_state() == ArmState::IDLE && motor_controller_.feedback_ready()) {
-		if (!idle_hold_target_valid_) {
-			latch_idle_hold_target_from_feedback();
-		}
-		publish_target_command(idle_hold_target_, hold_speed_);
 	}
 
 	if (motor_controller_.has_active_target() && motor_controller_.target_reached(position_tolerance_)) {
@@ -173,7 +169,6 @@ void ArmControllerNode::apply_transition(const StateTransition & transition)
 
 	if (transition.exited_estop) {
 		RCLCPP_INFO(this->get_logger(), "ESTOP released. Back to IDLE.");
-		send_enable_hold_current_position();
 	}
 
 	if (transition.clear_action_state) {
@@ -184,8 +179,12 @@ void ArmControllerNode::apply_transition(const StateTransition & transition)
 		send_pose_target(manual_pose_, "MANUAL");
 	}
 
-	if (transition.trigger_show_pose) {
-		send_pose_target(show_pose_, "SHOW");
+	if (transition.trigger_show_low_pose) {
+		send_pose_target(show_low_pose_, "SHOW_LOW");
+	}
+
+	if (transition.trigger_show_high_pose) {
+		send_pose_target(show_high_pose_, "SHOW_HIGH");
 	}
 }
 
@@ -194,7 +193,6 @@ void ArmControllerNode::send_pose_target(const PoseTarget & target, const std::s
 	publish_target_command(target, motion_speed_);
 
 	motor_controller_.set_active_target(target);
-	idle_hold_target_valid_ = false;
 
 	RCLCPP_INFO(
 		this->get_logger(),
@@ -237,37 +235,6 @@ void ArmControllerNode::publish_target_command(const PoseTarget & target, float 
 	joint1_pub_->publish(joint1_msg);
 	joint2_pub_->publish(joint2_msg);
 }
-
-void ArmControllerNode::latch_idle_hold_target_from_feedback()
-{
-	if (!motor_controller_.feedback_ready()) {
-		return;
-	}
-
-	idle_hold_target_.joint1 = motor_controller_.joint1_feedback()->position;
-	idle_hold_target_.joint2 = motor_controller_.joint2_feedback()->position;
-	idle_hold_target_valid_ = true;
-}
-
-void ArmControllerNode::send_enable_hold_current_position()
-{
-	if (!motor_controller_.feedback_ready()) {
-		RCLCPP_WARN(
-			this->get_logger(),
-			"ESTOP released but motor feedback is not ready, skip immediate enable hold command.");
-		return;
-	}
-
-	latch_idle_hold_target_from_feedback();
-	publish_target_command(idle_hold_target_, hold_speed_);
-
-	RCLCPP_INFO(
-		this->get_logger(),
-		"Motors enabled immediately after ESTOP release at current positions: joint1=%.3f, joint2=%.3f",
-		idle_hold_target_.joint1,
-		idle_hold_target_.joint2);
-}
-
 void ArmControllerNode::log_status_warnings()
 {
 	// 当前仅做告警日志，后续可在此扩展更复杂的容错策略。
@@ -313,8 +280,10 @@ const char * ArmControllerNode::state_to_string(ArmState state)
 			return "IDLE";
 		case ArmState::MANUAL:
 			return "MANUAL";
-		case ArmState::SHOW:
-			return "SHOW";
+		case ArmState::SHOW_LOW:
+			return "SHOW_LOW";
+		case ArmState::SHOW_HIGH:
+			return "SHOW_HIGH";
 		default:
 			return "UNKNOWN";
 	}
