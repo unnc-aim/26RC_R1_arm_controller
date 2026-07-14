@@ -26,14 +26,14 @@ arm_controller:
 
     poses:
       manual:
-        joint1: 1.2488229274749756
-        joint2: -1.2574520111083984
+        joint1: 1.17912173271
+        joint2: -0.9677
       show_low:
-        joint1: 1.2488229274749756
-        joint2: 0.10301804542541504
+        joint1: 1.24834370
+        joint2: -2.5363321
       show_high:
-        joint1: 0.19112730026245117
-        joint2: -1.837785005569458
+        joint1: 0.0488483905792
+        joint2: -1.6991493701934814
 
     diagnostics:        
       warn_throttle_ms: 1000
